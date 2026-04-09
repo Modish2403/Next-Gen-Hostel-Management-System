@@ -1,0 +1,85 @@
+﻿Analyzing HMS...                                                
+
+warning - Unused import: 'screens/admin/admin_dashboard.dart' - lib\app.dart:9:8 - unused_import
+   info - The imported package 'flutter_web_plugins' isn't a dependency of the importing package - lib\main.dart:3:8 - depend_on_referenced_packages
+   info - Don't invoke 'print' in production code - lib\main.dart:39:5 - avoid_print
+   info - Don't invoke 'print' in production code - lib\main.dart:40:5 - avoid_print
+warning - The declaration '_buildWelcomeCard' isn't referenced - lib\screens\admin\admin_dashboard.dart:230:10 - unused_element
+  error - Target of URI doesn't exist: '../../models/hostel_model.dart' - lib\screens\admin\manage_rooms.dart:2:8 - uri_does_not_exist
+  error - The name 'HostelModel' isn't a type, so it can't be used as a type argument - lib\screens\admin\manage_rooms.dart:18:8 - non_type_as_type_argument
+  error - The method 'getAllHostels' isn't defined for the type 'DatabaseHelper' - lib\screens\admin\manage_rooms.dart:70:37 - undefined_method
+  error - Too many positional arguments: 0 expected, but 1 found - lib\screens\admin\manage_rooms.dart:76:31 - extra_positional_arguments
+  error - The property 'id' can't be unconditionally accessed because the receiver can be 'null' - lib\screens\admin\manage_rooms.dart:123:47 - unchecked_use_of_nullable_value
+  error - The property 'name' can't be unconditionally accessed because the receiver can be 'null' - lib\screens\admin\manage_rooms.dart:123:70 - unchecked_use_of_nullable_value
+  error - Too many positional arguments: 0 expected, but 1 found - lib\screens\admin\manage_rooms.dart:128:68 - extra_positional_arguments
+  error - Too many positional arguments: 0 expected, but 1 found - lib\screens\admin\manage_rooms.dart:172:49 - extra_positional_arguments
+  error - Too many positional arguments: 0 expected, but 1 found - lib\screens\admin\manage_rooms.dart:653:48 - extra_positional_arguments
+  error - The named parameter 'hostelId' isn't defined - lib\screens\admin\manage_rooms.dart:675:25 - undefined_named_parameter
+  error - The getter 'hostelId' isn't defined for the type 'RoomModel' - lib\screens\admin\manage_rooms.dart:675:40 - undefined_getter
+  error - The named parameter 'hostelId' isn't defined - lib\screens\admin\manage_rooms.dart:691:25 - undefined_named_parameter
+warning - The declaration '_bookRoom' isn't referenced - lib\screens\student\room_selection.dart:18:8 - unused_element
+warning - The label 'child' isn't used - lib\screens\student\room_selection.dart:120:17 - unused_label
+   info - Use 'const' with the constructor to improve performance - lib\screens\student\room_selection.dart:120:24 - prefer_const_constructors
+  error - Expected to find ';' - lib\screens\student\room_selection.dart:120:50 - expected_token
+  error - Expected to find '}' - lib\screens\student\room_selection.dart:120:51 - expected_token
+  error - Expected to find ')' - lib\screens\student\room_selection.dart:120:52 - expected_token
+  error - Undefined name 'rooms' - lib\screens\student\room_selection.dart:126:15 - undefined_identifier
+  error - Expected a class member - lib\screens\student\room_selection.dart:128:11 - expected_class_member
+   info - The variable name 'FutureBuilder' isn't a lowerCamelCase identifier - lib\screens\student\room_selection.dart:128:18 - non_constant_identifier_names
+  error - 'FutureBuilder' must have a method body because '_RoomSelectionState' isn't abstract - lib\screens\student\room_selection.dart:128:18 - concrete_class_with_abstract_member
+   info - The type parameter name 'List' matches a visible type name - lib\screens\student\room_selection.dart:128:32 - avoid_types_as_parameter_names
+  error - Expected to find '>' - lib\screens\student\room_selection.dart:128:32 - expected_token
+  error - Named parameters must be enclosed in curly braces ('{' and '}') - lib\screens\student\room_selection.dart:129:19 - named_parameter_outside_group
+  error - Using a colon as the separator before a default value is no longer supported - lib\screens\student\room_selection.dart:129:19 - obsolete_colon_for_default_value
+  error - Methods can't be invoked in constant expressions - lib\screens\student\room_selection.dart:129:21 - const_eval_method_invocation
+  error - Named parameters must be enclosed in curly braces ('{' and '}') - lib\screens\student\room_selection.dart:130:20 - named_parameter_outside_group
+  error - Using a colon as the separator before a default value is no longer supported - lib\screens\student\room_selection.dart:130:20 - obsolete_colon_for_default_value
+  error - The default value of an optional parameter must be constant - lib\screens\student\room_selection.dart:130:22 - non_constant_default_value
+  error - Undefined name 'rooms' - lib\screens\student\room_selection.dart:149:28 - undefined_identifier
+  error - Undefined name 'rooms' - lib\screens\student\room_selection.dart:151:32 - undefined_identifier
+  error - Expected a method, getter, setter or operator declaration - lib\screens\student\room_selection.dart:206:10 - expected_executable
+  error - Expected a method, getter, setter or operator declaration - lib\screens\student\room_selection.dart:207:7 - expected_executable
+  error - Expected a method, getter, setter or operator declaration - lib\screens\student\room_selection.dart:207:8 - expected_executable
+  error - Expected a method, getter, setter or operator declaration - lib\screens\student\room_selection.dart:208:5 - expected_executable
+  error - Unexpected text ';' - lib\screens\student\room_selection.dart:208:6 - unexpected_token
+  error - Expected a method, getter, setter or operator declaration - lib\screens\student\room_selection.dart:209:3 - expected_executable
+  error - The function '_bookRoom' isn't defined - lib\screens\student\room_selection.dart:224:15 - undefined_function
+  error - Expected a method, getter, setter or operator declaration - lib\screens\student\room_selection.dart:232:1 - expected_executable
+   info - Statements in an if should be enclosed in a block - lib\services\database_helper.dart:68:7 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\services\database_helper.dart:70:7 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\services\database_helper.dart:72:7 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\services\database_helper.dart:74:7 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\services\database_helper.dart:76:7 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\services\database_helper.dart:78:7 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\services\database_helper.dart:80:7 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\services\database_helper.dart:82:7 - curly_braces_in_flow_control_structures
+warning - The value of the local variable 'roomMap' isn't used - lib\services\database_helper.dart:238:11 - unused_local_variable
+warning - The value of the local variable 'roomMap' isn't used - lib\services\database_helper.dart:245:11 - unused_local_variable
+   info - Don't invoke 'print' in production code - lib\services\firebase_config.dart:25:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\firebase_config.dart:27:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\mongo_config.dart:19:11 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\mongo_config.dart:24:9 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\mongo_config.dart:31:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:77:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:104:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:115:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:132:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:150:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:169:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:186:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:195:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:218:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:237:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:250:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:270:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:288:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:302:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:314:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:339:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:352:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:374:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:401:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:420:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:430:7 - avoid_print
+   info - Don't invoke 'print' in production code - lib\services\web_database_helper.dart:442:7 - avoid_print
+

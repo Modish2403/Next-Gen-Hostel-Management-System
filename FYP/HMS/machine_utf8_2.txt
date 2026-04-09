@@ -1,0 +1,5 @@
+﻿WARNING|STATIC_WARNING|UNUSED_ELEMENT|C:\\Users\\modis\\Downloads\\HMS\\FinalYearProject\\hostel_management_system\\lib\\screens\\admin\\admin_dashboard.dart|230|10|17|The declaration '_buildWelcomeCard' isn't referenced.
+INFO|LINT|AVOID_PRINT|C:\\Users\\modis\\Downloads\\HMS\\FinalYearProject\\hostel_management_system\\lib\\services\\firebase_config.dart|25|7|5|Don't invoke 'print' in production code.
+INFO|LINT|AVOID_PRINT|C:\\Users\\modis\\Downloads\\HMS\\FinalYearProject\\hostel_management_system\\lib\\services\\firebase_config.dart|27|7|5|Don't invoke 'print' in production code.
+INFO|LINT|AVOID_PRINT|C:\\Users\\modis\\Downloads\\HMS\\FinalYearProject\\hostel_management_system\\lib\\services\\mongo_config.dart|17|7|5|Don't invoke 'print' in production code.
+INFO|LINT|AVOID_PRINT|C:\\Users\\modis\\Downloads\\HMS\\FinalYearProject\\hostel_management_system\\lib\\services\\mongo_config.dart|19|7|5|Don't invoke 'print' in production code.

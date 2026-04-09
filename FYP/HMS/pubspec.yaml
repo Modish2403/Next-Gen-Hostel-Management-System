@@ -1,0 +1,46 @@
+name: hostel_management_system
+description: A new Flutter project.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sqflite: ^2.2.8
+  sqflite_common_ffi: ^2.2.5
+  path_provider: ^2.0.15
+  path: ^1.8.3
+  shared_preferences: ^2.1.1
+  cupertino_icons: ^1.0.2
+  google_fonts: ^5.1.0
+  intl: ^0.18.0
+  uuid: ^4.5.2
+  sqflite_common_ffi_web: ^0.4.3+1
+  mysql1: ^0.20.0
+  url_launcher: ^6.2.0
+  qr_flutter: ^4.1.0
+  mongo_dart: ^0.10.3
+  http: ^1.2.2
+  fl_chart: ^0.69.2
+  pdf: ^3.11.3
+  printing: ^5.13.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/dashboard_ill.png
+    - assets/images/rooms_ill.png
+    - assets/images/student_ill.png
+    - assets/images/payment_ill.png
+    - assets/images/attendance_ill.png
+    - assets/images/reports_ill.png
+    - assets/images/hostel_bg.png
+    - assets/images/hostel_logo.png

@@ -1,0 +1,38 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "hostel_management_system",
+            "cwd": "hostel_management_system",
+            "request": "launch",
+            "type": "dart"
+        },
+        {
+            "name": "hostel_management_system (profile mode)",
+            "cwd": "hostel_management_system",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile"
+        },
+        {
+            "name": "hostel_management_system (Release Mode)",
+            "cwd": "hostel_management_system",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "release"
+        },
+        {
+            "name": "Run on Windows",
+            "cwd": "hostel_management_system",
+            "request": "launch",
+            "type": "dart",
+            "args": [
+                "-d",
+                "windows"
+            ]
+        }
+    ]
+}
