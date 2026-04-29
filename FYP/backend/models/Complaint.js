@@ -21,7 +21,7 @@ const complaintSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['pending', 'in-progress', 'resolved', 'rejected'],
+    enum: ['pending', 'accepted', 'cleared', 'in-progress', 'resolved', 'rejected'],
     default: 'pending'
   },
   timestamp: {

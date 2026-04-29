@@ -19,10 +19,10 @@ class _ManageRoomsState extends State<ManageRooms> {
   final List<String> _roomTypes = [
     'All',
     'Standard',
-    'Single',
-    'Double',
-    'AC',
-    'Non-AC'
+    'Single AC',
+    'Single Non-AC',
+    'Double AC',
+    'Double Non-AC',
   ];
   final List<String> _roomStatuses = ['All', 'Available', 'Full', 'Occupied'];
   bool _isInit = true;
@@ -629,17 +629,23 @@ class _ManageRoomsState extends State<ManageRooms> {
     final capacityController =
         TextEditingController(text: room?.capacity.toString() ?? '');
     final rentController =
-        TextEditingController(text: room?.rent.toString() ?? '');
+        TextEditingController(text: room?.rent.toStringAsFixed(0) ?? '2500');
     final floorController =
         TextEditingController(text: room?.floor.toString() ?? '1');
     final baseRentController =
-        TextEditingController(text: room?.baseRent.toString() ?? '');
+        TextEditingController(text: room?.baseRent.toStringAsFixed(0) ?? '2500');
     final maintenanceController =
         TextEditingController(text: room?.maintenanceFee.toString() ?? '');
     final electricityController =
         TextEditingController(text: room?.electricityFee.toString() ?? '');
     String selectedType = room?.type ?? 'Standard';
-    final List<String> types = ['Standard', 'Single', 'Double', 'AC', 'Non-AC'];
+    final List<String> types = [
+      'Standard',
+      'Single AC',
+      'Single Non-AC',
+      'Double AC',
+      'Double Non-AC'
+    ];
 
     if (!types.contains(selectedType)) {
       selectedType = 'Standard';
@@ -660,7 +666,7 @@ class _ManageRoomsState extends State<ManageRooms> {
                     hintText: 'Room Number', controller: numberController),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  initialValue: selectedType,
+                  value: selectedType,
                   decoration: const InputDecoration(
                     labelText: 'Room Type',
                     border: OutlineInputBorder(),
@@ -668,17 +674,42 @@ class _ManageRoomsState extends State<ManageRooms> {
                   items: types
                       .map((t) => DropdownMenuItem(value: t, child: Text(t)))
                       .toList(),
-                  onChanged: (val) => setDialogState(() => selectedType = val!),
+                  onChanged: (val) {
+                    setDialogState(() {
+                      selectedType = val!;
+                      // Auto-set Base Rent and Capacity based on Type
+                      if (selectedType == 'Single AC') {
+                        baseRentController.text = '4000';
+                        capacityController.text = '1';
+                      } else if (selectedType == 'Single Non-AC') {
+                        baseRentController.text = '3700';
+                        capacityController.text = '1';
+                      } else if (selectedType == 'Double AC') {
+                        baseRentController.text = '3500';
+                        capacityController.text = '2';
+                      } else if (selectedType == 'Double Non-AC') {
+                        baseRentController.text = '3000';
+                        capacityController.text = '2';
+                      } else if (selectedType == 'Standard') {
+                        baseRentController.text = '2500';
+                        if (capacityController.text == '1' || capacityController.text == '2') {
+                          capacityController.text = '3';
+                        }
+                      }
+                      
+                      // Update Total Rent
+                      final br = double.tryParse(baseRentController.text) ?? 0;
+                      final m = double.tryParse(maintenanceController.text) ?? 0;
+                      final e = double.tryParse(electricityController.text) ?? 0;
+                      rentController.text = (br + m + e).toStringAsFixed(0);
+                    });
+                  },
                 ),
                 const SizedBox(height: 12),
                 CustomTextField(
-                    hintText: 'Capacity (e.g. 2)',
+                    hintText: 'Capacity',
                     controller: capacityController,
-                    keyboardType: TextInputType.number),
-                const SizedBox(height: 12),
-                CustomTextField(
-                    hintText: 'Rent Amount',
-                    controller: rentController,
+                    readOnly: selectedType != 'Standard',
                     keyboardType: TextInputType.number),
                 const SizedBox(height: 12),
                 CustomTextField(
@@ -686,23 +717,47 @@ class _ManageRoomsState extends State<ManageRooms> {
                     controller: floorController,
                     keyboardType: TextInputType.number),
                 const SizedBox(height: 12),
-                const Text('Fee Details',
+                const Divider(),
+                const Text('Fee Breakdown',
                     style:
                         TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 const SizedBox(height: 8),
                 CustomTextField(
                     hintText: 'Base Rent',
                     controller: baseRentController,
+                    readOnly: true, // Controlled by Room Type
                     keyboardType: TextInputType.number),
                 const SizedBox(height: 12),
                 CustomTextField(
                     hintText: 'Maintenance Fee',
                     controller: maintenanceController,
+                    onChanged: (val) {
+                      final br = double.tryParse(baseRentController.text) ?? 0;
+                      final m = double.tryParse(val) ?? 0;
+                      final e = double.tryParse(electricityController.text) ?? 0;
+                      setDialogState(() {
+                        rentController.text = (br + m + e).toStringAsFixed(0);
+                      });
+                    },
                     keyboardType: TextInputType.number),
                 const SizedBox(height: 12),
                 CustomTextField(
                     hintText: 'Electricity Fee',
                     controller: electricityController,
+                    onChanged: (val) {
+                      final br = double.tryParse(baseRentController.text) ?? 0;
+                      final m = double.tryParse(maintenanceController.text) ?? 0;
+                      final e = double.tryParse(val) ?? 0;
+                      setDialogState(() {
+                        rentController.text = (br + m + e).toStringAsFixed(0);
+                      });
+                    },
+                    keyboardType: TextInputType.number),
+                const SizedBox(height: 12),
+                CustomTextField(
+                    hintText: 'Total Rent (Automatic)',
+                    controller: rentController,
+                    readOnly: true,
                     keyboardType: TextInputType.number),
               ],
             ),

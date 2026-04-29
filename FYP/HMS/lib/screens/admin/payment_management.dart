@@ -3,7 +3,7 @@ import '../../services/database_helper.dart';
 import 'package:uuid/uuid.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:intl/intl.dart';
-import 'package:fl_chart/fl_chart.dart';
+
 import '../../models/payment_model.dart';
 
 class PaymentManagement extends StatefulWidget {
@@ -28,6 +28,7 @@ class _PaymentManagementState extends State<PaymentManagement>
   Map<String, List<Map<String, dynamic>>> _studentPayments = {};
   Map<String, double> _studentRent = {};
   Map<String, double> _studentDues = {};
+  Map<String, String> _studentRooms = {};
 
   bool _isLoading = true;
   bool _showOnlyToday = false;
@@ -90,12 +91,14 @@ class _PaymentManagementState extends State<PaymentManagement>
     final studentPayments = <String, List<Map<String, dynamic>>>{};
     final studentRent = <String, double>{};
     final studentDues = <String, double>{};
+    final studentRooms = <String, String>{};
 
-    // Calculate Rent per Student
+    // Calculate Rent and Room No per Student
     for (var room in rooms) {
       if (room.occupantIds.isNotEmpty) {
         for (var uid in room.occupantIds) {
           studentRent[uid] = room.rent; // Default rent from room
+          studentRooms[uid] = room.roomNumber;
         }
       }
     }
@@ -147,10 +150,25 @@ class _PaymentManagementState extends State<PaymentManagement>
         _studentPayments = studentPayments;
         _studentRent = studentRent;
         _studentDues = studentDues;
+        _studentRooms = studentRooms;
         _isLoading = false;
       });
       _filterStudents(); // Re-apply search if any
       _filterHistory();
+    }
+  }
+
+  void _updateStatus(String paymentId, String status) async {
+    try {
+      await _dbHelper.updatePaymentStatus(paymentId, status);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Payment $status successfully!')),
+      );
+      _loadData(); // Refresh list
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to update payment: $e')),
+      );
     }
   }
 
@@ -310,11 +328,6 @@ class _PaymentManagementState extends State<PaymentManagement>
             tooltip: 'Refresh',
             onPressed: _loadData,
           ),
-          IconButton(
-            icon: const Icon(Icons.mark_email_unread),
-            tooltip: 'Send Due Emails',
-            onPressed: _sendBulkDueEmails,
-          ),
         ],
       ),
       body: TabBarView(
@@ -340,74 +353,46 @@ class _PaymentManagementState extends State<PaymentManagement>
     
     return Column(
       children: [
-        // Pie Chart
+        // Summary Card (replaced chart)
         if (_filteredStudents.isNotEmpty)
-          Container(
-            height: 200,
+          Padding(
             padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: PieChart(
-                    PieChartData(
-                      sectionsSpace: 2,
-                      centerSpaceRadius: 40,
-                      sections: (totalPaid == 0 && totalDue == 0)
-                          ? [
-                              PieChartSectionData(
-                                color: Colors.white24,
-                                value: 1,
-                                title: 'No Data',
-                                radius: 50,
-                                titleStyle: const TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white70),
-                              )
-                            ]
-                          : [
-                              if (totalPaid > 0)
-                                PieChartSectionData(
-                                  color: Colors.greenAccent,
-                                  value: totalPaid,
-                                  title: '\u20B9${totalPaid.toStringAsFixed(0)}',
-                                  radius: 50,
-                                  titleStyle: const TextStyle(
-                                      fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black87),
-                                ),
-                              if (totalDue > 0)
-                                PieChartSectionData(
-                                  color: Colors.redAccent,
-                                  value: totalDue,
-                                  title: '\u20B9${totalDue.toStringAsFixed(0)}',
-                                  radius: 50,
-                                  titleStyle: const TextStyle(
-                                      fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-                                ),
-                            ],
-                    ),
-                  ),
-                ),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            child: Card(
+              color: const Color(0xFF1E2233),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    Row(
+                    Column(
                       children: [
-                        Container(width: 12, height: 12, color: Colors.greenAccent),
-                        const SizedBox(width: 8),
-                        const Text('Collected', style: TextStyle(color: Colors.white70)),
+                        Text('\u20B9${totalPaid.toStringAsFixed(0)}',
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.greenAccent)),
+                        const SizedBox(height: 4),
+                        const Text('Collected', style: TextStyle(color: Colors.white54, fontSize: 11)),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Row(
+                    Container(width: 1, height: 40, color: Colors.white12),
+                    Column(
                       children: [
-                        Container(width: 12, height: 12, color: Colors.redAccent),
-                        const SizedBox(width: 8),
-                        const Text('Pending Dues', style: TextStyle(color: Colors.white70)),
+                        Text('\u20B9${totalDue.toStringAsFixed(0)}',
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.redAccent)),
+                        const SizedBox(height: 4),
+                        const Text('Pending Dues', style: TextStyle(color: Colors.white54, fontSize: 11)),
+                      ],
+                    ),
+                    Container(width: 1, height: 40, color: Colors.white12),
+                    Column(
+                      children: [
+                        Text('${_filteredStudents.length}',
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.blueAccent)),
+                        const SizedBox(height: 4),
+                        const Text('Students', style: TextStyle(color: Colors.white54, fontSize: 11)),
                       ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
 
@@ -441,6 +426,8 @@ class _PaymentManagementState extends State<PaymentManagement>
                           // Cast to double to be safe if int is returned
                           final rent = (_studentRent[uid] ?? 0.0).toDouble();
                           final due = (_studentDues[uid] ?? 0.0).toDouble();
+                          final roomNo = _studentRooms[uid] ?? 'Not Assigned';
+                          final paid = (rent - due).clamp(0.0, rent);
 
                           final isPaid = due <= 0;
 
@@ -454,16 +441,10 @@ class _PaymentManagementState extends State<PaymentManagement>
                                   Row(
                                     children: [
                                       CircleAvatar(
-                                        backgroundColor: isPaid
-                                            ? Colors.greenAccent.withValues(alpha: 0.15)
-                                            : Colors.redAccent.withValues(alpha: 0.15),
-                                        child: Icon(
-                                          isPaid
-                                              ? Icons.check_circle
-                                              : Icons.warning,
-                                          color: isPaid
-                                              ? Colors.greenAccent
-                                              : Colors.redAccent,
+                                        backgroundColor: Colors.blueAccent.withValues(alpha: 0.1),
+                                        child: const Icon(
+                                          Icons.meeting_room,
+                                          color: Colors.blueAccent,
                                         ),
                                       ),
                                       const SizedBox(width: 12),
@@ -472,28 +453,36 @@ class _PaymentManagementState extends State<PaymentManagement>
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            Text(name,
-                                                style: const TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    fontSize: 16, color: Colors.white)),
+                                            Row(
+                                              children: [
+                                                Text(name,
+                                                    style: const TextStyle(
+                                                        fontWeight: FontWeight.bold,
+                                                        fontSize: 16, color: Colors.white)),
+                                                const SizedBox(width: 8),
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.white10,
+                                                    borderRadius: BorderRadius.circular(4),
+                                                  ),
+                                                  child: Text("Room: $roomNo", style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 4),
                                             Text(
-                                                "Rent: \u20B9${rent.toStringAsFixed(0)} | Due: \u20B9${due.toStringAsFixed(0)}",
+                                                "Total: \u20B9${rent.toStringAsFixed(0)} | Paid: \u20B9${paid.toStringAsFixed(0)}",
                                                 style: TextStyle(
                                                     color: isPaid
                                                         ? Colors.greenAccent
-                                                        : Colors.redAccent,
+                                                        : Colors.orangeAccent,
                                                     fontWeight:
                                                         FontWeight.w600)),
                                           ],
                                         ),
                                       ),
-                                      // Action Buttons
-                                      IconButton(
-                                        icon: const Icon(Icons.email_outlined),
-                                        tooltip: 'Send Reminder',
-                                        onPressed: () =>
-                                            _sendEmail(email, name, due),
-                                      ),
+                                      // ),
                                     ],
                                   ),
                                   // Optional: Show Mini History?
@@ -613,39 +602,142 @@ class _PaymentManagementState extends State<PaymentManagement>
                     padding:
                         const EdgeInsets.only(bottom: 80, left: 16, right: 16),
                     itemCount: _filteredPayments.length,
-                    separatorBuilder: (ctx, i) => const Divider(),
+                    separatorBuilder: (ctx, i) => const SizedBox(height: 4),
                     itemBuilder: (context, index) {
                       final payment = _filteredPayments[index];
                       final id =
-                          payment['id'].toString().substring(0, 8); // Short ID
+                          payment['id'].toString().length > 8
+                          ? payment['id'].toString().substring(0, 8)
+                          : payment['id'].toString();
                       final date = DateTime.tryParse(payment['date'] ?? '');
                       final dateStr = date != null
-                          ? DateFormat.yMMMd().format(date)
+                          ? DateFormat.yMMMd().add_jm().format(date)
                           : 'Unknown Date';
                       final amount = (payment['amount'] as num).toDouble();
-                      final method = payment['method'] ?? 'Cash';
+                      final method = payment['method'] ?? payment['paymentMethod'] ?? 'Cash';
                       final studentName = _getStudentName(payment['studentId']);
+                      final txnId = payment['transactionId'] ?? '';
+                      final status = payment['status'] ?? 'pending';
 
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: CircleAvatar(
-                          backgroundColor: Colors.blueAccent.withValues(alpha: 0.15),
-                          child: const Icon(Icons.attach_money,
-                              color: Colors.blueAccent),
+                      return Card(
+                        margin: EdgeInsets.zero,
+                        child: ExpansionTile(
+                          leading: CircleAvatar(
+                            backgroundColor: Colors.blueAccent.withValues(alpha: 0.15),
+                            child: const Icon(Icons.attach_money,
+                                color: Colors.blueAccent),
+                          ),
+                          title: Text(studentName,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 14)),
+                          subtitle: Text("$dateStr • $method", style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                          trailing: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text("\u20B9${amount.toStringAsFixed(0)}",
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                      color: Colors.greenAccent)),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                decoration: BoxDecoration(
+                                  color: (status == 'completed' || status == 'paid')
+                                      ? Colors.greenAccent.withValues(alpha: 0.1)
+                                      : Colors.orangeAccent.withValues(alpha: 0.1),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(status.toUpperCase(),
+                                    style: TextStyle(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.bold,
+                                        color: (status == 'completed' || status == 'paid')
+                                            ? Colors.greenAccent
+                                            : Colors.orangeAccent)),
+                              ),
+                            ],
+                          ),
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF121420),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: Colors.white10),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _buildPaymentDetailRow('Payment ID', id),
+                                    _buildPaymentDetailRow('Student', studentName),
+                                    _buildPaymentDetailRow('Amount', '\u20B9${amount.toStringAsFixed(2)}'),
+                                    _buildPaymentDetailRow('Method', method),
+                                    _buildPaymentDetailRow('Status', status.toUpperCase()),
+                                    _buildPaymentDetailRow('Date', dateStr),
+                                    if (txnId.isNotEmpty)
+                                      _buildPaymentDetailRow('Transaction ID', txnId),
+                                    
+                                    // Action Buttons for Pending Payments
+                                    if (status.toLowerCase() == 'pending') ...[
+                                      const SizedBox(height: 12),
+                                      const Divider(color: Colors.white10),
+                                      const SizedBox(height: 8),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.end,
+                                        children: [
+                                          TextButton.icon(
+                                            onPressed: () => _updateStatus(payment['id'].toString(), 'rejected'),
+                                            icon: const Icon(Icons.cancel_outlined, color: Colors.redAccent, size: 18),
+                                            label: const Text('Reject', style: TextStyle(color: Colors.redAccent)),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          ElevatedButton.icon(
+                                            onPressed: () => _updateStatus(payment['id'].toString(), 'completed'),
+                                            icon: const Icon(Icons.check_circle_outline, size: 18),
+                                            label: const Text('Approve'),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: Colors.greenAccent,
+                                              foregroundColor: Colors.black,
+                                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        title: Text(studentName,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-                        subtitle: Text("ID: $id \u2022 $dateStr \u2022 $method", style: const TextStyle(color: Colors.white54)),
-                        trailing: Text("\u20B9${amount.toStringAsFixed(0)}",
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                                color: Colors.greenAccent)),
                       );
                     },
                   ))
       ],
+    );
+  }
+
+  Widget _buildPaymentDetailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text(label,
+                style: const TextStyle(color: Colors.white38, fontSize: 12)),
+          ),
+          Expanded(
+            child: Text(value,
+                style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          ),
+        ],
+      ),
     );
   }
 }

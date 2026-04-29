@@ -9,6 +9,7 @@ import '../models/complaint_model.dart';
 import '../models/payment_model.dart';
 import '../models/menu_model.dart';
 import '../models/suggestion_model.dart';
+import '../models/room_request_model.dart';
 import 'mongo_config.dart';
 
 class WebDatabaseHelper {
@@ -29,40 +30,15 @@ class WebDatabaseHelper {
   
   String get _apiBaseUrl => MongoConfig.apiBaseUrl;
 
-  // Mock data for development when API server is not available
-  final List<Map<String, dynamic>> _mockUsers = [
-    {
-      'uid': 'admin1',
-      'email': 'admin@hostel.com',
-      'password': 'admin123',
-      'name': 'Admin User',
-      'role': 'admin',
-    },
-    {
-      'uid': 'student1',
-      'email': 'student@hostel.com',
-      'password': 'student123',
-      'name': 'Student User',
-      'role': 'student',
+  // --- API Request Helper ---
+
+  Future<void> resetSystemData() async {
+    try {
+      await _makeRequest('/maintenance/clear-data', method: 'POST');
+    } catch (e) {
+      print('resetSystemData failed: $e');
     }
-  ];
-
-
-
-  final List<Map<String, dynamic>> _mockRooms = [
-    {
-      'id': 'room1',
-      'roomNumber': '101',
-      'capacity': 3,
-      'occupantIds': [],
-      'floor': 1,
-      'type': 'Standard',
-      'baseRent': 5000.0,
-      'maintenanceFee': 1000.0,
-      'electricityFee': 500.0,
-      'rent': 6500.0,
-    }
-  ];
+  }
 
   Future<http.Response> _makeRequest(String endpoint, {String method = 'GET', Map<String, dynamic>? body}) async {
     final url = Uri.parse('$_apiBaseUrl$endpoint');
@@ -107,44 +83,46 @@ class WebDatabaseHelper {
   }
 
   // --- Users CRUD ---
-  Future<int> insertUser(Map<String, dynamic> user, String password) async {
+  Future<Map<String, dynamic>> insertUser(Map<String, dynamic> user, String password) async {
     try {
       final response = await _makeRequest('/users', method: 'POST', body: {...user, 'password': password});
-      return response.statusCode == 201 ? 1 : 0;
+      final decoded = json.decode(response.body);
+      if (response.statusCode == 201) {
+        return {'success': true, 'message': 'User created successfully', 'user': decoded};
+      } else {
+        return {'success': false, 'message': decoded['error'] ?? 'Failed to create user'};
+      }
     } catch (e) {
-      print('Using mock data for insertUser');
-      _mockUsers.add({...user, 'password': password});
-      return 1;
+      print('insertUser failed: $e');
+      return {'success': false, 'message': 'API connection error'};
     }
   }
 
-  Future<int> updateUser(Map<String, dynamic> user) async {
+  Future<Map<String, dynamic>> updateUser(Map<String, dynamic> user) async {
     try {
       final response = await _makeRequest('/users/${user['uid']}', method: 'PUT', body: user);
-      return response.statusCode == 200 ? 1 : 0;
-    } catch (e) {
-      print('Using mock data for updateUser');
-      final index = _mockUsers.indexWhere((u) => u['uid'] == user['uid']);
-      if (index != -1) {
-        _mockUsers[index] = {..._mockUsers[index], ...user};
+      final decoded = json.decode(response.body);
+      if (response.statusCode == 200) {
+        return {'success': true, 'message': 'User updated successfully', 'user': decoded};
+      } else {
+        return {'success': false, 'message': decoded['error'] ?? 'Failed to update user'};
       }
-      return 1;
+    } catch (e) {
+      print('updateUser failed: $e');
+      return {'success': false, 'message': 'API connection error'};
     }
   }
 
-  Future<Map<String, dynamic>?> getUser(String email, String password) async {
+  Future<Map<String, dynamic>?> getUser(String identifier, String password) async {
     try {
-      final response = await _makeRequest('/users/login', method: 'POST', body: {'email': email, 'password': password});
+      final response = await _makeRequest('/users/login', method: 'POST', body: {'identifier': identifier, 'password': password});
       if (response.statusCode == 200) {
         return json.decode(response.body);
       }
       return null;
     } catch (e) {
-      print('Using mock data for getUser');
-      return _mockUsers.firstWhere(
-        (u) => u['email'] == email && u['password'] == password,
-        orElse: () => {},
-      );
+      print('getUser failed: $e');
+      return null;
     }
   }
 
@@ -158,9 +136,8 @@ class WebDatabaseHelper {
       }
       return null;
     } catch (e) {
-      print('Using mock data for getUserById');
-      final user = _mockUsers.firstWhere((u) => u['uid'] == uid, orElse: () => {});
-      return user.isNotEmpty ? user : null;
+      print('getUserById failed: $e');
+      return null;
     }
   }
 
@@ -177,8 +154,8 @@ class WebDatabaseHelper {
       }
       return [];
     } catch (e) {
-      print('Using mock data for getUsersByIds');
-      return _mockUsers.where((u) => uids.contains(u['uid'])).toList();
+      print('getUsersByIds failed: $e');
+      return [];
     }
   }
 
@@ -194,8 +171,8 @@ class WebDatabaseHelper {
       }
       return [];
     } catch (e) {
-      print('Using mock data for getUsersByRole');
-      return _mockUsers.where((u) => u['role'] == role).toList();
+      print('getUsersByRole failed: $e');
+      return [];
     }
   }
 
@@ -203,8 +180,20 @@ class WebDatabaseHelper {
     try {
       await _makeRequest('/users/$uid', method: 'DELETE');
     } catch (e) {
-      print('Using mock data for deleteUser');
-      _mockUsers.removeWhere((u) => u['uid'] == uid);
+      print('deleteUser failed: $e');
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getOldStudentRecords() async {
+    try {
+      final response = await _makeRequest('/users/old-records/list');
+      if (response.statusCode == 200) {
+        return List<Map<String, dynamic>>.from(json.decode(response.body));
+      }
+      return [];
+    } catch (e) {
+      print('Using mock data for getOldStudentRecords');
+      return [];
     }
   }
 
@@ -226,9 +215,7 @@ class WebDatabaseHelper {
       await _makeRequest('/rooms', method: 'POST', body: room.toMap());
       _refreshRooms();
     } catch (e) {
-      print('Using mock data for insertRoom');
-      _mockRooms.add({...room.toMap(), '_id': room.id});
-      _refreshRooms();
+      print('insertRoom failed: $e');
     }
   }
 
@@ -245,11 +232,8 @@ class WebDatabaseHelper {
       }
       return [];
     } catch (e) {
-      print('Using mock data for getAllRooms');
-      return _mockRooms.map((e) {
-        if (e['occupantIds'] == null) e['occupantIds'] = <String>[];
-        return RoomModel.fromMap(e, e['id']);
-      }).toList();
+      print('getAllRooms failed: $e');
+      return [];
     }
   }
 
@@ -258,12 +242,7 @@ class WebDatabaseHelper {
       await _makeRequest('/rooms/${room.id}', method: 'PUT', body: room.toMap());
       _refreshRooms();
     } catch (e) {
-      print('Using mock data for updateRoom');
-      final index = _mockRooms.indexWhere((r) => r['id'] == room.id);
-      if (index != -1) {
-        _mockRooms[index] = {...room.toMap(), '_id': room.id};
-      }
-      _refreshRooms();
+      print('updateRoom failed: $e');
     }
   }
 
@@ -278,12 +257,7 @@ class WebDatabaseHelper {
       }
       return null;
     } catch (e) {
-      print('Using mock data for getStudentRoom');
-      for (var room in _mockRooms) {
-        if (room['occupantIds']?.contains(userId) == true) {
-          return RoomModel.fromMap(room, room['id']);
-        }
-      }
+      print('getStudentRoom failed: $e');
       return null;
     }
   }
@@ -296,12 +270,8 @@ class WebDatabaseHelper {
       }
       return 1;
     } catch (e) {
-      print('Using mock data for updateRoomOccupants');
-      final index = _mockRooms.indexWhere((r) => r['id'] == roomId);
-      if (index != -1) {
-        _mockRooms[index]['occupantIds'] = occupantIds;
-      }
-      return 1;
+      print('updateRoomOccupants failed: $e');
+      return 0;
     }
   }
 
@@ -310,9 +280,7 @@ class WebDatabaseHelper {
       await _makeRequest('/rooms/$id', method: 'DELETE');
       _refreshRooms();
     } catch (e) {
-      print('Using mock data for deleteRoom');
-      _mockRooms.removeWhere((r) => r['id'] == id);
-      _refreshRooms();
+      print('deleteRoom failed: $e');
     }
   }
 
@@ -322,8 +290,7 @@ class WebDatabaseHelper {
       await _makeRequest('/complaints', method: 'POST', body: complaint.toMap());
       _refreshComplaints();
     } catch (e) {
-      print('Mock data for insertComplaint - not implemented');
-      _refreshComplaints();
+      print('insertComplaint failed: $e');
     }
   }
 
@@ -347,8 +314,18 @@ class WebDatabaseHelper {
       }
       return [];
     } catch (e) {
-      print('Using mock data for getAllComplaints - returning empty list');
+      print('getAllComplaints failed: $e');
       return [];
+    }
+  }
+
+  Future<void> updateComplaintStatus(String complaintId, String status) async {
+    try {
+      await _makeRequest('/complaints/$complaintId', method: 'PUT', body: {'status': status});
+      _refreshComplaints();
+    } catch (e) {
+      print('Error updating complaint status: $e');
+      rethrow;
     }
   }
 
@@ -359,20 +336,11 @@ class WebDatabaseHelper {
       if (response.statusCode == 200) {
         return Map<String, int>.from(json.decode(response.body));
       }
+      return {'rooms': 0, 'pendingComplaints': 0};
     } catch (e) {
-      print('Using mock data for getAdminStats');
+      print('getAdminStats failed: $e');
+      return {'rooms': 0, 'pendingComplaints': 0};
     }
-    
-    // Fallback to mock data
-    final rooms = await getAllRooms();
-    final complaints = await getAllComplaints();
-    
-    final pendingCount = complaints.where((c) => c.status == 'pending').length;
-
-    return {
-      'rooms': rooms.length,
-      'pendingComplaints': pendingCount,
-    };
   }
 
   Future<Map<String, dynamic>> getOverviewStats() async {
@@ -381,26 +349,33 @@ class WebDatabaseHelper {
       if (response.statusCode == 200) {
         return json.decode(response.body);
       }
+      return {
+        'totalStudents': 0,
+        'totalRooms': 0,
+        'occupiedRooms': 0,
+        'availableRooms': 0,
+        'fullRooms': 0,
+        'totalRevenue': 0.0,
+        'monthRevenue': 0.0,
+        'todayRevenue': 0.0,
+        'presentToday': 0,
+        'absentToday': 0,
+      };
     } catch (e) {
-      print('Using mock data for getOverviewStats');
+      print('getOverviewStats failed: $e');
+      return {
+        'totalStudents': 0,
+        'totalRooms': 0,
+        'occupiedRooms': 0,
+        'availableRooms': 0,
+        'fullRooms': 0,
+        'totalRevenue': 0.0,
+        'monthRevenue': 0.0,
+        'todayRevenue': 0.0,
+        'presentToday': 0,
+        'absentToday': 0,
+      };
     }
-    
-    // Fallback mock data
-    final users = await getUsersByRole('student');
-    final rooms = await getAllRooms();
-    
-    return {
-      'totalStudents': users.length,
-      'totalRooms': rooms.length,
-      'occupiedRooms': 0,
-      'availableRooms': rooms.length,
-      'fullRooms': 0,
-      'totalRevenue': 0.0,
-      'monthRevenue': 0.0,
-      'todayRevenue': 0.0,
-      'presentToday': 0,
-      'absentToday': 0,
-    };
   }
 
   // --- Payment CRUD ---
@@ -408,7 +383,7 @@ class WebDatabaseHelper {
     try {
       await _makeRequest('/payments', method: 'POST', body: payment.toMap());
     } catch (e) {
-      print('Mock data for insertPayment - not implemented');
+      print('insertPayment failed: $e');
     }
   }
 
@@ -427,8 +402,17 @@ class WebDatabaseHelper {
       }
       return [];
     } catch (e) {
-      print('Using mock data for getAllPayments - returning empty list');
+      print('getAllPayments failed: $e');
       return [];
+    }
+  }
+
+  Future<void> updatePaymentStatus(String paymentId, String status) async {
+    try {
+      await _makeRequest('/payments/$paymentId', method: 'PUT', body: {'status': status});
+    } catch (e) {
+      print('updatePaymentStatus failed: $e');
+      rethrow;
     }
   }
 
@@ -447,7 +431,7 @@ class WebDatabaseHelper {
       }
       return [];
     } catch (e) {
-      print('Using mock data for getStudentPayments');
+      print('getStudentPayments failed: $e');
       return [];
     }
   }
@@ -457,7 +441,7 @@ class WebDatabaseHelper {
     try {
       await _makeRequest('/attendance', method: 'POST', body: attendance);
     } catch (e) {
-      print('Mock data for insertAttendance - not implemented');
+      print('insertAttendance failed: $e');
     }
   }
 
@@ -469,7 +453,7 @@ class WebDatabaseHelper {
       }
       return [];
     } catch (e) {
-      print('Using mock data for getAttendanceByDate - returning empty list');
+      print('getAttendanceByDate failed: $e');
       return [];
     }
   }
@@ -482,7 +466,7 @@ class WebDatabaseHelper {
       }
       return [];
     } catch (e) {
-      print('Mock getAttendanceByUser');
+      print('getAttendanceByUser failed: $e');
       return [];
     }
   }
@@ -563,6 +547,56 @@ class WebDatabaseHelper {
       await _makeRequest('/suggestions/$id', method: 'DELETE');
     } catch (e) {
       print('Error deleting suggestion: $e');
+    }
+  }
+
+  // --- Room Requests CRUD ---
+  Future<List<RoomRequestModel>> getPendingRoomRequests() async {
+    try {
+      final response = await _makeRequest('/room-requests/status/pending');
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body);
+        return data.map((e) => RoomRequestModel.fromMap(e)).toList();
+      }
+      return [];
+    } catch (e) {
+      print('Error fetching pending room requests: $e');
+      return [];
+    }
+  }
+
+  Future<RoomRequestModel?> getStudentPendingRequest(String studentId) async {
+    try {
+      final response = await _makeRequest('/room-requests/student/$studentId');
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body);
+        final pending = data.where((req) => req['status'] == 'pending');
+        if (pending.isNotEmpty) {
+          return RoomRequestModel.fromMap(pending.first);
+        }
+      }
+      return null;
+    } catch (e) {
+      print('Error fetching student request: $e');
+      return null;
+    }
+  }
+
+  Future<void> submitRoomRequest(RoomRequestModel request) async {
+    try {
+      await _makeRequest('/room-requests', method: 'POST', body: request.toMap());
+    } catch (e) {
+      print('Error submitting room request: $e');
+      throw e;
+    }
+  }
+
+  Future<void> updateRoomRequestStatus(String requestId, String status) async {
+    try {
+      await _makeRequest('/room-requests/$requestId/status', method: 'PUT', body: {'status': status});
+    } catch (e) {
+      print('Error updating room request status: $e');
+      throw e;
     }
   }
 }

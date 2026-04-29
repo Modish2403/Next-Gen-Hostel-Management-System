@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:fl_chart/fl_chart.dart';
 import '../../services/database_helper.dart';
 
 class DashboardOverview extends StatefulWidget {
@@ -17,9 +16,7 @@ class _DashboardOverviewState extends State<DashboardOverview> {
     'occupiedRooms': '0',
     'availableRooms': '0',
     'fullRooms': '0',
-    'totalRevenue': '0',
-    'monthRevenue': '0',
-    'todayRevenue': '0',
+    'fullRooms': '0',
     'presentToday': '0',
     'absentToday': '0',
   };
@@ -208,58 +205,6 @@ class _DashboardOverviewState extends State<DashboardOverview> {
 
                       const SizedBox(height: 28),
 
-                      // ── Financial Summary ──
-                      _buildSectionHeader('Financial Summary', Icons.account_balance_wallet),
-                      const SizedBox(height: 14),
-                      if (screenWidth < 700)
-                        Column(
-                          children: [
-                            SizedBox(
-                              height: 160,
-                              child: PieChart(
-                                _buildFinancialPieChartData(),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            GridView.count(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              crossAxisCount: 2,
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 12,
-                              childAspectRatio: 1.25,
-                              children: _buildFinancialGridCards(smallFont: false),
-                            ),
-                          ],
-                        )
-                      else
-                        Row(
-                          children: [
-                            Expanded(
-                              flex: 5,
-                              child: SizedBox(
-                                height: 160,
-                                child: PieChart(
-                                  _buildFinancialPieChartData(),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              flex: 7,
-                              child: GridView.count(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                crossAxisCount: 2,
-                                crossAxisSpacing: 8,
-                                mainAxisSpacing: 8,
-                                childAspectRatio: 1.5,
-                                children: _buildFinancialGridCards(smallFont: true),
-                              ),
-                            ),
-                          ],
-                        ),
-                      const SizedBox(height: 28),
 
                       // ── Attendance Today ──
                       _buildSectionHeader('Attendance Today', Icons.fact_check),
@@ -320,59 +265,7 @@ class _DashboardOverviewState extends State<DashboardOverview> {
     );
   }
 
-  // Helper for Financial Summary Row/Column Toggle
-  PieChartData _buildFinancialPieChartData() {
-    return PieChartData(
-      sectionsSpace: 2,
-      centerSpaceRadius: 25,
-      sections: [
-        PieChartSectionData(
-          color: const Color(0xFFF2C94C),
-          value: double.tryParse(_stats['totalRevenue']!.replaceAll(',', '')) ?? 0,
-          title: 'Total',
-          radius: 40,
-          titleStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black87),
-        ),
-        PieChartSectionData(
-          color: const Color(0xFF2F80ED),
-          value: double.tryParse(_stats['monthRevenue']!.replaceAll(',', '')) ?? 0,
-          title: 'Month',
-          radius: 40,
-          titleStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-        PieChartSectionData(
-          color: const Color(0xFF219653),
-          value: double.tryParse(_stats['todayRevenue']!.replaceAll(',', '')) ?? 0,
-          title: 'Today',
-          radius: 40,
-          titleStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-      ],
-    );
-  }
 
-  List<Widget> _buildFinancialGridCards({required bool smallFont}) {
-    return [
-      _buildGradientStatCard(
-        'Total Rev', '₹${_stats['totalRevenue']}',
-        Icons.monetization_on,
-        const Color(0xFFF2994A), const Color(0xFFF2C94C),
-        smallFont: smallFont,
-      ),
-      _buildGradientStatCard(
-        'This Month', '₹${_stats['monthRevenue']}',
-        Icons.calendar_month,
-        const Color(0xFF56CCF2), const Color(0xFF2F80ED),
-        smallFont: smallFont,
-      ),
-      _buildGradientStatCard(
-        "Today", '₹${_stats['todayRevenue']}',
-        Icons.today,
-        const Color(0xFF6FCF97), const Color(0xFF219653),
-        smallFont: smallFont,
-      ),
-    ];
-  }
 
   // ── Gradient Stat Card ──
   Widget _buildGradientStatCard(

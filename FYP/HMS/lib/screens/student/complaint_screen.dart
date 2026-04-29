@@ -24,16 +24,6 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
       return const Scaffold(body: Center(child: Text("Error: Not logged in")));
     }
 
-    // We can use the stream from dbHelper, but we need to filter for specific user.
-    // DatabaseHelper provides a global stream. We should implement a filtered stream or separate logic.
-    // For simplicity with the current helper design, we will use a FutureBuilder or StreamBuilder on a specific method if available.
-    // However, DatabaseHelper exposes a BROADCAST stream of all complaints.
-    // A better approach for this simplified SQLite implementation is to use FutureBuilder and refresh on add.
-    // OR create a filtered stream transformer.
-
-    // Let's modify this to use FutureBuilder + setState for simplicity,
-    // OR we can listen to the stream and filter on the client side.
-
     return Scaffold(
       backgroundColor: const Color(0xFF121420),
       appBar: AppBar(
@@ -47,29 +37,14 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
         elevation: 0,
       ),
       body: StreamBuilder<List<ComplaintModel>>(
-        stream: _dbHelper.complaintsStream, // Listens to global updates
+        stream: _dbHelper.complaintsStream,
         builder: (context, snapshot) {
-          // Initiate fetch if no data? No, the stream is broadcast.
-          // We should initially load data.
-          // Actually, StreamBuilder on a BroadcastStream from a controller won't have the *current* value immediately unless we added it.
-          // Let's use FutureBuilder for initial load and then StreamBuilder?
-          // Or just FutureBuilder with a manual refresh trigger.
-          // Given the requirement for "real-time", let's use the stream but we need to trigger an initial fetch in initState.
-
           return FutureBuilder<List<ComplaintModel>>(
-              future: _dbHelper.getAllComplaints(), // Fetch directly
+              future: _dbHelper.getAllComplaints(),
               builder: (context, futureSnapshot) {
                 if (futureSnapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
-
-                // In a real app, merging Stream and Future is cleaner.
-                // Here we will just display what we have.
-                // NOTE: This FutureBuilder doesn't auto-update.
-                // Let's rely on the Stream but ensure we trigger a refresh.
-
-                // Changing strategy: StreamBuilder.
-                // Logic regarding filtering:
 
                 var complaints = futureSnapshot.data ?? [];
                 complaints =
@@ -77,7 +52,8 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
 
                 if (complaints.isEmpty) {
                   return const Center(
-                      child: Text('You have not filed any complaints.'));
+                      child: Text('You have not filed any complaints.',
+                          style: TextStyle(color: Colors.white54)));
                 }
 
                 return ListView.builder(
@@ -86,55 +62,117 @@ class _ComplaintScreenState extends State<ComplaintScreen> {
                   itemBuilder: (context, index) {
                     final complaint = complaints[index];
                     return Card(
-                      child: ListTile(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: (complaint.status == 'resolved' || complaint.status == 'cleared')
+                              ? Colors.green.withOpacity(0.3)
+                              : complaint.status == 'accepted' 
+                                  ? Colors.blue.withOpacity(0.3)
+                                  : Colors.orange.withOpacity(0.3),
+                        ),
+                      ),
+                      child: ExpansionTile(
                         leading: CircleAvatar(
-                          backgroundColor: complaint.status == 'resolved'
+                          backgroundColor: (complaint.status == 'resolved' || complaint.status == 'cleared')
                               ? Colors.green
-                              : Colors.orange,
+                              : complaint.status == 'accepted'
+                                  ? Colors.blueAccent
+                                  : Colors.orange,
                           child: Icon(
-                            complaint.status == 'resolved'
-                                ? Icons.check
-                                : Icons.access_time,
+                            (complaint.status == 'resolved' || complaint.status == 'cleared')
+                                ? Icons.check_circle
+                                : complaint.status == 'accepted'
+                                    ? Icons.thumb_up
+                                    : Icons.access_time,
                             color: Colors.white,
                           ),
                         ),
                         title: Text(complaint.title,
                             style:
                                 const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        subtitle: Row(
                           children: [
-                            Text(complaint.description,
-                                maxLines: 2, overflow: TextOverflow.ellipsis),
-                            const SizedBox(height: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: (complaint.status == 'resolved' || complaint.status == 'cleared')
+                                    ? Colors.green.withOpacity(0.1)
+                                    : complaint.status == 'accepted'
+                                        ? Colors.blueAccent.withOpacity(0.1)
+                                        : Colors.orange.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                complaint.status == 'accepted' 
+                                    ? 'Admin accepted the complaint'
+                                    : complaint.status == 'cleared'
+                                        ? 'Admin cleared the complaint'
+                                        : complaint.status == 'resolved'
+                                            ? 'Complaint resolved'
+                                            : 'Complaint submitted (Pending)',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: (complaint.status == 'resolved' || complaint.status == 'cleared')
+                                      ? Colors.green
+                                      : complaint.status == 'accepted'
+                                          ? Colors.blueAccent
+                                          : Colors.orange,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
                             Text(
                               DateFormat.yMMMd().format(
                                   complaint.timestamp ?? DateTime.now()),
                               style: const TextStyle(
-                                  fontSize: 10, color: Colors.grey),
+                                  fontSize: 11, color: Colors.grey),
                             ),
                           ],
                         ),
-                        trailing: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: complaint.status == 'resolved'
-                                ? Colors.green.withValues(alpha: 0.1)
-                                : Colors.orange.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            complaint.status.toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              color: complaint.status == 'resolved'
-                                  ? Colors.green
-                                  : Colors.orange,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Divider(color: Colors.white12),
+                                const SizedBox(height: 8),
+                                const Text('Complaint Details:',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white70,
+                                        fontSize: 13)),
+                                const SizedBox(height: 8),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF121420),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: Colors.white10),
+                                  ),
+                                  child: Text(
+                                    complaint.description,
+                                    style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 14,
+                                        height: 1.5),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  'Submitted on: ${DateFormat.yMMMd().add_jm().format(complaint.timestamp ?? DateTime.now())}',
+                                  style: const TextStyle(
+                                      color: Colors.white38, fontSize: 11),
+                                ),
+                              ],
                             ),
                           ),
-                        ),
+                        ],
                       ),
                     );
                   },

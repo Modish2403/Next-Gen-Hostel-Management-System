@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../models/menu_model.dart';
 import '../../models/suggestion_model.dart';
 import '../../services/auth_service.dart';
@@ -16,12 +17,14 @@ class _MealMenuScreenState extends State<MealMenuScreen> {
   final _authService = AuthService();
   bool _isLoading = true;
   List<MenuModel> _weeklyMenu = [];
+  List<SuggestionModel> _mySuggestions = [];
   final _suggestionController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _loadMenu();
+    _loadMySuggestions();
   }
 
   Future<void> _loadMenu() async {
@@ -39,6 +42,22 @@ class _MealMenuScreenState extends State<MealMenuScreen> {
         );
       }
       setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _loadMySuggestions() async {
+    final user = _authService.currentUser;
+    if (user == null) return;
+    try {
+      final allSuggestions = await _dbHelper.getAllSuggestions();
+      final mine = allSuggestions
+          .where((s) => s.studentId == user.uid)
+          .toList();
+      if (mounted) {
+        setState(() => _mySuggestions = mine);
+      }
+    } catch (e) {
+      debugPrint('Error loading suggestions: $e');
     }
   }
 
@@ -66,6 +85,8 @@ class _MealMenuScreenState extends State<MealMenuScreen> {
                   _buildMenuTable(),
                   const SizedBox(height: 32),
                   _buildSuggestionSection(),
+                  const SizedBox(height: 24),
+                  _buildMySuggestionsList(),
                 ],
               ),
             ),
@@ -150,6 +171,108 @@ class _MealMenuScreenState extends State<MealMenuScreen> {
     );
   }
 
+  Widget _buildMySuggestionsList() {
+    if (_mySuggestions.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: Colors.amber.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.lightbulb_outline, size: 18, color: Colors.amber),
+            ),
+            const SizedBox(width: 10),
+            const Text('My Suggestions',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                )),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.amber.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text('${_mySuggestions.length}',
+                  style: const TextStyle(
+                      color: Colors.amber,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _mySuggestions.length,
+          itemBuilder: (context, index) {
+            final suggestion = _mySuggestions[index];
+            final dateStr = suggestion.date != null
+                ? DateFormat.yMMMd().add_jm().format(suggestion.date!)
+                : 'Unknown date';
+            return Card(
+              margin: const EdgeInsets.only(bottom: 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: Colors.amber.withOpacity(0.2)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.chat_bubble_outline,
+                            size: 16, color: Colors.amber),
+                        const SizedBox(width: 8),
+                        Text('Suggestion',
+                            style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.amber.shade200,
+                                fontSize: 13)),
+                        const Spacer(),
+                        Text(dateStr,
+                            style: const TextStyle(
+                                color: Colors.white38, fontSize: 11)),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF121420),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.white10),
+                      ),
+                      child: Text(
+                        suggestion.suggestion,
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 14, height: 1.4),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   Future<void> _submitSuggestion() async {
     final text = _suggestionController.text.trim();
     if (text.isEmpty) {
@@ -175,12 +298,13 @@ class _MealMenuScreenState extends State<MealMenuScreen> {
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Success'),
-            content: const Text('Thank you for your suggestion!'),
+            content: Text('Your suggestion has been submitted:\n\n"$text"'),
             actions: [
               TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),
             ],
           ),
         );
+        _loadMySuggestions(); // Refresh the suggestions list
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(

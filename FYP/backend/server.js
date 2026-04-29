@@ -14,6 +14,8 @@ const attendanceRoutes = require('./routes/attendance');
 const adminRoutes = require('./routes/admin');
 const menuRoutes = require('./routes/menu');
 const suggestionRoutes = require('./routes/suggestions');
+const roomRequestRoutes = require('./routes/roomRequests');
+const maintenanceRoutes = require('./routes/maintenance');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -58,9 +60,15 @@ app.use('/api/attendance', attendanceRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/menu', menuRoutes);
 app.use('/api/suggestions', suggestionRoutes);
+app.use('/api/room-requests', roomRequestRoutes);
+app.use('/api/maintenance', maintenanceRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    console.error('JSON Parse Error:', err.message);
+    return res.status(400).json({ error: 'Invalid JSON payload' });
+  }
   console.error(err.stack);
   res.status(500).json({
     error: 'Something went wrong!',

@@ -24,7 +24,13 @@ const roomSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['Standard', 'Single', 'Double', 'AC', 'Non-AC'],
+    enum: [
+      'Standard',
+      'Single AC',
+      'Single Non-AC',
+      'Double AC',
+      'Double Non-AC'
+    ],
     default: 'Standard'
   },
   baseRent: {

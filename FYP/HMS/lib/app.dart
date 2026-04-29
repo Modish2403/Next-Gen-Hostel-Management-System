@@ -16,6 +16,9 @@ import 'screens/student/student_profile_screen.dart';
 import 'screens/admin/menu_management.dart';
 import 'screens/student/meal_menu_screen.dart';
 
+import 'screens/admin/room_requests_screen.dart';
+import 'screens/admin/old_student_records.dart';
+
 class MyApp extends StatelessWidget {
   final String initialRoute;
   const MyApp({super.key, required this.initialRoute});
@@ -159,6 +162,8 @@ class MyApp extends StatelessWidget {
         '/student_profile': (context) => const StudentProfileScreen(),
         '/menu_management': (context) => const MenuManagement(),
         '/meal_menu': (context) => const MealMenuScreen(),
+        '/room_requests': (context) => const RoomRequestsScreen(),
+        '/old_student_records': (context) => const OldStudentRecords(),
       },
     );
   }

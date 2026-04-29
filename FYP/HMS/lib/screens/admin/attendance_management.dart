@@ -67,7 +67,10 @@ class _AttendanceManagementState extends State<AttendanceManagement> {
 
     final attendanceMap = <String, String>{};
     for (var record in attendanceRecords) {
-      attendanceMap[record['userId']] = record['status'];
+      final sId = record['studentId'] ?? record['userId'];
+      if (sId != null) {
+        attendanceMap[sId] = record['status'];
+      }
     }
 
     final studentRoomMap = <String, String>{};
@@ -93,7 +96,7 @@ class _AttendanceManagementState extends State<AttendanceManagement> {
 
     final record = {
       'id': id,
-      'userId': userId,
+      'studentId': userId,
       'status': status,
       'date': dateStr
     };
@@ -108,28 +111,59 @@ class _AttendanceManagementState extends State<AttendanceManagement> {
   Future<void> _submitAttendance() async {
     final dateStr = _selectedDate.toIso8601String().split('T')[0];
 
+    if (_attendanceMap.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please mark attendance for at least one student')));
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
     try {
       for (var entry in _attendanceMap.entries) {
         final uid = entry.key;
         final status = entry.value;
 
-        // Note: Ideally use a batch insert or transaction.
-        // For simplicity, we insert one by one here. (or DB might handle upsert)
         await _dbHelper.insertAttendance({
-          'id': '${dateStr}_$uid', // Unique composite key for SQLite
+          'id': '${dateStr}_$uid', 
           'date': dateStr,
-          'userId': uid,
+          'studentId': uid,
           'status': status,
           'timestamp': DateTime.now().toIso8601String(),
         });
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Attendance Saved Successfully')));
+        setState(() => _isLoading = false);
+        
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            backgroundColor: const Color(0xFF1E2233),
+            title: const Row(
+              children: [
+                Icon(Icons.check_circle, color: Colors.greenAccent),
+                SizedBox(width: 10),
+                Text('Success', style: TextStyle(color: Colors.white)),
+              ],
+            ),
+            content: const Text('Attendance recorded successfully! You can now check the Dashboard for today\'s summary.',
+                style: TextStyle(color: Colors.white70)),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context); // Close dialog
+                  Navigator.pop(context); // Return to dashboard
+                },
+                child: const Text('OK', style: TextStyle(color: Color(0xFF6C63FF))),
+              ),
+            ],
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
+        setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Error saving attendance: $e')));
       }
@@ -504,6 +538,34 @@ class _AttendanceManagementState extends State<AttendanceManagement> {
           ),
         ],
       ),
+      bottomNavigationBar: isSimplifiedView 
+        ? null 
+        : Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1A1D2E),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.3),
+                  offset: const Offset(0, -2),
+                  blurRadius: 10,
+                )
+              ],
+            ),
+            child: ElevatedButton.icon(
+              onPressed: _isLoading ? null : _submitAttendance,
+              icon: const Icon(Icons.cloud_upload),
+              label: const Text('SUBMIT TODAY\'S ATTENDANCE',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF6C63FF),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                elevation: 4,
+              ),
+            ),
+          ),
     );
   }
 }

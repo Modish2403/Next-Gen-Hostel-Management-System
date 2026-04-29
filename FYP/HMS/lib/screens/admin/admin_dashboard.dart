@@ -29,6 +29,65 @@ class _AdminDashboardState extends State<AdminDashboard> {
     if (mounted) Navigator.pushReplacementNamed(context, '/login');
   }
 
+  void _showResetDialog() {
+    final TextEditingController confirmController = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1A1D2E),
+        title: const Text('RESET SYSTEM', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'This will permanently delete all students, rooms, payments, complaints, and attendance records.',
+              style: TextStyle(color: Colors.white70),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Type "RESET" to confirm:',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: confirmController,
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: Colors.black26,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('CANCEL'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () async {
+              if (confirmController.text == 'RESET') {
+                Navigator.pop(context);
+                setState(() => _stats = {'rooms': 0, 'pendingComplaints': 0});
+                await _dbHelper.resetSystemData();
+                _loadStats();
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('System Reset Complete'))
+                  );
+                }
+              }
+            },
+            child: const Text('RESET EVERYTHING', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (AuthService().currentUser == null) {
@@ -58,6 +117,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
         backgroundColor: const Color(0xFF1A1D2E),
         elevation: 0,
         actions: [
+          IconButton(
+            onPressed: _showResetDialog,
+            icon: const Icon(Icons.settings_backup_restore, color: Colors.redAccent),
+            tooltip: 'Reset System',
+          ),
           IconButton(onPressed: _logout, icon: const Icon(Icons.logout)),
         ],
       ),
@@ -98,6 +162,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     _buildDashboardItem(
                         context, 'Menu', Icons.restaurant_menu, Colors.orange,
                         route: '/menu_management', image: 'assets/images/hostel_logo.png'),
+                    _buildDashboardItem(
+                        context, 'Room Requests', Icons.move_to_inbox, Colors.cyan,
+                        route: '/room_requests', image: 'assets/images/room_request_ill.png'),
+                    _buildDashboardItem(
+                        context, 'Old Record', Icons.history, Colors.blueGrey,
+                        route: '/old_student_records', image: 'assets/images/reports_ill.png'),
                   ],
                 ),
               ),

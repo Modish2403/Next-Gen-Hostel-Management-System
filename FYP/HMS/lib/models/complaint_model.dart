@@ -18,8 +18,8 @@ class ComplaintModel {
   factory ComplaintModel.fromMap(Map<String, dynamic> data, String id) {
     return ComplaintModel(
       id: id,
-      userId: data['userId'] ?? '',
-      title: data['title'] ?? '',
+      userId: data['userId'] ?? data['studentId'] ?? '',
+      title: data['title'] ?? data['subject'] ?? '',
       description: data['description'] ?? '',
       status: data['status'] ?? 'pending',
       timestamp: data['timestamp'] != null
@@ -31,7 +31,9 @@ class ComplaintModel {
   Map<String, dynamic> toMap() {
     return {
       'userId': userId,
+      'studentId': userId, // Send both for backend compatibility
       'title': title,
+      'subject': title, // Send both for backend compatibility
       'description': description,
       'status': status,
       'timestamp': timestamp?.toIso8601String(),

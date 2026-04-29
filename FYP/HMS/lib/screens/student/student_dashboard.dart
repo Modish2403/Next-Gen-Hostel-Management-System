@@ -17,6 +17,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
   final _authService = AuthService();
   final _dbHelper = DatabaseHelper();
   RoomModel? _bookedRoom;
+  double _totalPaid = 0;
   bool _isLoading = true;
 
   @override
@@ -29,9 +30,21 @@ class _StudentDashboardState extends State<StudentDashboard> {
     final user = _authService.currentUser;
     if (user != null) {
       final room = await _dbHelper.getStudentRoom(user.uid);
+      
+      // Calculate total paid
+      final payments = await _dbHelper.getStudentPayments(user.uid);
+      double paid = 0;
+      for (var p in payments) {
+        final status = p['status']?.toString().toLowerCase();
+        if (status == 'completed' || status == 'paid' || status == 'pending') {
+          paid += (p['amount'] as num).toDouble();
+        }
+      }
+
       if (mounted) {
         setState(() {
           _bookedRoom = room;
+          _totalPaid = paid;
           _isLoading = false;
         });
       }
@@ -125,16 +138,26 @@ class _StudentDashboardState extends State<StudentDashboard> {
                     icon: Icons.payment,
                     color: Colors.greenAccent,
                     title: 'Make Payment',
-                    subtitle: 'Rent: ₹${_bookedRoom!.rent.toStringAsFixed(0)}',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              PaymentScreen(room: _bookedRoom!),
-                        ),
-                      );
-                    },
+                    subtitle: 'Rent: ₹${_bookedRoom!.totalRent.toStringAsFixed(0)}',
+                  onTap: () {
+                    final balance = _bookedRoom!.totalRent - _totalPaid;
+                    if (balance <= 0) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Your fees are already paid for this month!')));
+                      return;
+                    }
+
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            PaymentScreen(
+                              room: _bookedRoom!,
+                              pendingAmount: balance,
+                            ),
+                      ),
+                    ).then((_) => _loadStudentData());
+                  },
                   ),
                 if (_bookedRoom != null) const SizedBox(height: 10),
                 _buildActionTile(
@@ -304,20 +327,20 @@ class _StudentDashboardState extends State<StudentDashboard> {
                         fontWeight: FontWeight.bold,
                         color: Colors.white)),
                 const SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
                     '${room.type} • Floor ${room.floor} • ${room.occupantIds.length}/${room.capacity} occupants',
                     style:
                         const TextStyle(color: Colors.white54, fontSize: 13)),
-                const SizedBox(height: 4),
-                Text('₹${room.rent.toStringAsFixed(0)} / month',
-                    style: const TextStyle(
-                        color: Colors.greenAccent,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14)),
                 const SizedBox(height: 12),
+                _buildFeeRow('Monthly Rent', room.totalRent, isBold: true),
+                _buildFeeRow('Paid Amount', _totalPaid, isBold: true, color: Colors.blueAccent),
+                _buildFeeRow('Pending Balance', (room.totalRent - _totalPaid).clamp(0, 999999), isBold: true, color: Colors.orangeAccent),
+                const Divider(color: Colors.white10, height: 20),
                 _buildFeeRow('Base Rent', room.baseRent),
                 _buildFeeRow('Maintenance', room.maintenanceFee),
                 _buildFeeRow('Electricity', room.electricityFee),
+                _buildFeeRow('Food Fee', room.foodFee),
               ],
             ),
           ),
@@ -326,15 +349,22 @@ class _StudentDashboardState extends State<StudentDashboard> {
     );
   }
 
-  Widget _buildFeeRow(String label, double amount) {
+  Widget _buildFeeRow(String label, double amount, {bool isBold = false, Color? color}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Colors.white38, fontSize: 11)),
+          Text(label, 
+              style: TextStyle(
+                  color: isBold ? Colors.white70 : Colors.white38, 
+                  fontSize: isBold ? 13 : 11,
+                  fontWeight: isBold ? FontWeight.bold : FontWeight.normal)),
           Text('₹${amount.toStringAsFixed(0)}',
-              style: const TextStyle(color: Colors.white70, fontSize: 11)),
+              style: TextStyle(
+                  color: color ?? (isBold ? Colors.white : Colors.white70), 
+                  fontSize: isBold ? 13 : 11,
+                  fontWeight: isBold ? FontWeight.bold : FontWeight.normal)),
         ],
       ),
     );

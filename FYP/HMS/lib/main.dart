@@ -5,7 +5,6 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'app.dart';
 import 'services/auth_service.dart';
 import 'services/mongo_config.dart';
-import 'utils/seed_data.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,12 +14,8 @@ void main() async {
   Widget app = const Center(child: CircularProgressIndicator());
 
   try {
-    // Only initialize MongoDB on non-web platforms
-    if (!kIsWeb) {
-      await MongoConfig.initialize();
-      // Auto-seed database if empty
-      await SeedData().seedHostelAndRooms();
-    }
+    // Initialize API connection on all platforms
+    await MongoConfig.initialize();
 
     // Restore session
     final authService = AuthService();

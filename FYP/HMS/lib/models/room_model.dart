@@ -10,6 +10,9 @@ class RoomModel {
   final double maintenanceFee;
   final double electricityFee;
 
+  double get foodFee => 4000.0;
+  double get totalRent => rent + foodFee;
+
   RoomModel({
     required this.id,
     required this.roomNumber,

@@ -9,8 +9,8 @@ class CustomTextField extends StatelessWidget {
   final TextInputType keyboardType;
   final bool readOnly;
   final int maxLines;
-  final IconData?
-      icon; // Supporting both for backward compatibility if needed, but better to unify
+  final void Function(String)? onChanged;
+  final IconData? icon;
 
   const CustomTextField({
     super.key,
@@ -23,6 +23,7 @@ class CustomTextField extends StatelessWidget {
     this.keyboardType = TextInputType.text,
     this.readOnly = false,
     this.maxLines = 1,
+    this.onChanged,
   });
 
   @override
@@ -34,6 +35,7 @@ class CustomTextField extends StatelessWidget {
       validator: validator,
       readOnly: readOnly,
       maxLines: maxLines,
+      onChanged: onChanged,
       style: const TextStyle(fontSize: 14, color: Colors.black87),
       decoration: InputDecoration(
         hintText: hintText,

@@ -6,6 +6,7 @@ class PaymentModel {
   final DateTime date;
   final String method; // 'UPI', 'Bank Transfer'
   final String? transactionId;
+  final String? category; // 'Room Rent', 'Food Fee', 'Maintenance Fee', etc.
 
   PaymentModel({
     required this.id,
@@ -15,6 +16,7 @@ class PaymentModel {
     required this.date,
     required this.method,
     this.transactionId,
+    this.category,
   });
 
   Map<String, dynamic> toMap() {
@@ -26,6 +28,7 @@ class PaymentModel {
       'date': date.toIso8601String(),
       'method': method,
       'transactionId': transactionId,
+      'category': category,
     };
   }
 
@@ -38,6 +41,7 @@ class PaymentModel {
       date: DateTime.parse(map['date']),
       method: map['method'],
       transactionId: map['transactionId'],
+      category: map['category'],
     );
   }
 }

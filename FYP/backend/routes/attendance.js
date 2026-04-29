@@ -26,20 +26,20 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// Create attendance record
+// Create or Update attendance record (Upsert)
 router.post('/', async (req, res) => {
   try {
     const attendanceData = req.body;
-    attendanceData.id = attendanceData.id || uuidv4();
+    const filter = { id: attendanceData.id || uuidv4() };
     
-    const attendance = new Attendance(attendanceData);
-    await attendance.save();
+    const attendance = await Attendance.findOneAndUpdate(
+      filter,
+      attendanceData,
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    );
     
     res.status(201).json(attendance);
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(400).json({ error: 'Attendance record already exists' });
-    }
     res.status(500).json({ error: error.message });
   }
 });

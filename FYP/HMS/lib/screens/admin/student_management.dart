@@ -140,7 +140,7 @@ class _StudentManagementState extends State<StudentManagement> {
     final passwordController = TextEditingController();
     final ageController = TextEditingController();
     final contactController = TextEditingController();
-    String selectedGender = 'Other';
+    String selectedGender = 'Male';
     final formKey = GlobalKey<FormState>();
 
     showDialog(
@@ -188,7 +188,7 @@ class _StudentManagementState extends State<StudentManagement> {
                           initialValue: selectedGender,
                           decoration:
                               const InputDecoration(labelText: 'Gender'),
-                          items: ['Male', 'Female', 'Other']
+                          items: ['Male']
                               .map((g) =>
                                   DropdownMenuItem(value: g, child: Text(g)))
                               .toList(),
@@ -217,9 +217,7 @@ class _StudentManagementState extends State<StudentManagement> {
             ElevatedButton(
               onPressed: () async {
                 if (formKey.currentState!.validate()) {
-                  final uuid = const Uuid().v4();
                   final newUser = {
-                    'uid': uuid,
                     'name': nameController.text.trim(),
                     'email': emailController.text.trim(),
                     'role': 'student',
@@ -231,12 +229,25 @@ class _StudentManagementState extends State<StudentManagement> {
                         .toIso8601String(), // Or same as createdAt
                   };
 
-                  await _dbHelper.insertUser(newUser, passwordController.text);
+                  final result = await _dbHelper.insertUser(newUser, passwordController.text);
                   if (context.mounted) {
-                    Navigator.pop(context);
-                    _loadStudents();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Student Added')));
+                    if (result['success'] == true) {
+                      Navigator.pop(context);
+                      _loadStudents();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Student Added')));
+                    } else {
+                      showDialog(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Error Adding Student'),
+                          content: Text(result['message'] ?? 'Unknown error occurred'),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))
+                          ],
+                        )
+                      );
+                    }
                   }
                 }
               },
@@ -348,12 +359,25 @@ class _StudentManagementState extends State<StudentManagement> {
                     'admissionDate': admissionDate,
                   };
 
-                  await _dbHelper.updateUser(updatedUser);
+                  final result = await _dbHelper.updateUser(updatedUser);
                   if (context.mounted) {
-                    Navigator.pop(context);
-                    _loadStudents();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Student Updated')));
+                    if (result['success'] == true) {
+                      Navigator.pop(context);
+                      _loadStudents();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Student Updated')));
+                    } else {
+                      showDialog(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Error Updating Student'),
+                          content: Text(result['message'] ?? 'Unknown error occurred'),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))
+                          ],
+                        )
+                      );
+                    }
                   }
                 }
               },
@@ -459,11 +483,14 @@ class _StudentManagementState extends State<StudentManagement> {
                           scrollDirection: Axis.horizontal,
                           child: DataTable(
                             columns: columnsToShow,
-                            rows: _filteredStudents.map((student) {
+                            rows: _filteredStudents.asMap().entries.map((entry) {
+                              final index = entry.key + 1;
+                              final student = entry.value;
+                              
                               // Define all possible cells mapped by column name
                               final Map<String, DataCell> allCells = {
                                 'ID': DataCell(Text(
-                                  (student['uid'] as String).substring(0, 8),
+                                  index.toString(),
                                   style: const TextStyle(fontFamily: 'Courier'),
                                 )),
                                 'Name': DataCell(Text(student['name'] ?? '')),

@@ -1,6 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const User = require('../models/User');
+const OldUser = require('../models/OldUser');
+const Payment = require('../models/Payment');
+const Room = require('../models/Room');
 const { v4: uuidv4 } = require('uuid');
 const { validateEmail, validatePassword, validateName, validatePhone, validateAadhar, validateBloodGroup } = require('../middleware/validation');
 
@@ -104,15 +107,34 @@ router.post('/', async (req, res) => {
       }
     }
     
-    userData.uid = userData.uid || uuidv4();
-    
+    if (!userData.uid) {
+      const [usersList, oldUsersList] = await Promise.all([
+        User.find({}, 'uid'),
+        OldUser.find({}, 'uid')
+      ]);
+      
+      let maxId = 0;
+      const allUids = [...usersList, ...oldUsersList];
+      
+      allUids.forEach(u => {
+        const num = parseInt(u.uid, 10);
+        if (!isNaN(num) && num > maxId) {
+          maxId = num;
+        }
+      });
+      userData.uid = (maxId + 1).toString();
+    }    
     const user = new User(userData);
     await user.save();
     
     res.status(201).json(user);
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(400).json({ error: 'User with this email already exists' });
+      const field = Object.keys(error.keyPattern || {})[0];
+      const message = field === 'email' 
+        ? 'User with this email already exists' 
+        : 'User with this Student ID already exists. Please try again.';
+      return res.status(400).json({ error: message });
     }
     res.status(500).json({ error: error.message });
   }
@@ -239,18 +261,63 @@ router.put('/:uid', async (req, res) => {
 // Delete user
 router.delete('/:uid', async (req, res) => {
   try {
-    // Remove user from any room allocations
-    const Room = require('../models/Room');
-    await Room.updateMany(
-      { occupantIds: req.params.uid },
-      { $pull: { occupantIds: req.params.uid } }
-    );
-
-    const user = await User.findOneAndDelete({ uid: req.params.uid });
+    const user = await User.findOne({ uid: req.params.uid });
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
-    res.json({ message: 'User deleted successfully' });
+
+    // Aggregate details for OldUser
+    const payments = await Payment.find({ studentId: req.params.uid });
+    const totalPaid = payments
+      .filter(p => ['paid', 'completed', 'approved'].includes(p.status))
+      .reduce((sum, p) => sum + (p.amount || 0), 0);
+    
+    const paymentHistory = payments.map(p => ({
+      amount: p.amount,
+      date: p.date,
+      status: p.status,
+      type: p.type,
+      transactionId: p.transactionId
+    }));
+
+    const currentRoom = await Room.findOne({ occupantIds: req.params.uid });
+    const lastRoom = currentRoom ? currentRoom.roomNumber : 'None';
+
+    const stayDurationDays = Math.floor((Date.now() - user.createdAt) / (1000 * 60 * 60 * 24));
+
+    // Move to OldUser collection
+    const oldUserData = user.toObject();
+    delete oldUserData._id; // Remove MongoDB internal ID
+    
+    const oldUser = new OldUser({
+      ...oldUserData,
+      totalPaid,
+      lastRoom,
+      stayDurationDays,
+      paymentHistory
+    });
+    await oldUser.save();
+
+    // Remove user from any room allocations
+    if (currentRoom) {
+      await Room.updateOne(
+        { _id: currentRoom._id },
+        { $pull: { occupantIds: req.params.uid } }
+      );
+    }
+
+    await User.findOneAndDelete({ uid: req.params.uid });
+    res.json({ message: 'User moved to old records and deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Get old student records
+router.get('/old-records/list', async (req, res) => {
+  try {
+    const oldUsers = await OldUser.find({ role: 'student' }).sort({ deletedAt: -1 });
+    res.json(oldUsers);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

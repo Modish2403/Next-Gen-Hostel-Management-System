@@ -89,7 +89,20 @@ class AuthService {
         throw 'User already exists using this email';
       }
 
-      final uid = const Uuid().v4();
+      // Generate sequential UID
+      final adminUsers = await _dbHelper.getUsersByRole('admin');
+      final studentUsers = await _dbHelper.getUsersByRole('student');
+      final allUsers = [...adminUsers, ...studentUsers];
+      
+      int maxId = 0;
+      for (var u in allUsers) {
+        final currentId = int.tryParse(u['uid'].toString()) ?? 0;
+        if (currentId > maxId) {
+          maxId = currentId;
+        }
+      }
+      final uid = (maxId + 1).toString();
+
       await _dbHelper.insertUser({
         'uid': uid,
         'email': email,
@@ -138,10 +151,10 @@ class AuthService {
     }
 
     final user = UserModel(
-      uid: userData!['uid'],
-      email: userData['email']!,
-      name: userData['name']!,
-      role: userData['role']!,
+      uid: userData!['uid']?.toString() ?? '',
+      email: userData['email']?.toString() ?? '',
+      name: userData['name']?.toString() ?? '',
+      role: userData['role']?.toString() ?? 'student',
     );
 
     // Persist Session

@@ -18,25 +18,33 @@ const paymentSchema = new mongoose.Schema({
   type: {
     type: String,
     enum: ['rent', 'mess', 'electricity', 'water', 'other'],
-    required: true
+    default: 'rent'
+  },
+  category: {
+    type: String
   },
   month: {
     type: String,
-    required: true
+    default: function() {
+      return new Date().toLocaleString('en-US', { month: 'long' });
+    }
   },
   year: {
     type: Number,
-    required: true
+    default: function() {
+      return new Date().getFullYear();
+    }
   },
   status: {
     type: String,
-    enum: ['pending', 'paid', 'overdue'],
+    enum: ['pending', 'paid', 'completed', 'overdue', 'approved', 'rejected'],
     default: 'pending'
   },
   date: {
     type: Date,
     default: Date.now
   },
+  method: String,
   paymentMethod: String,
   transactionId: String,
   createdAt: {
@@ -51,6 +59,13 @@ const paymentSchema = new mongoose.Schema({
 
 paymentSchema.pre('save', function(next) {
   this.updatedAt = Date.now();
+  // Sync method and paymentMethod
+  if (this.method && !this.paymentMethod) {
+    this.paymentMethod = this.method;
+  }
+  if (this.paymentMethod && !this.method) {
+    this.method = this.paymentMethod;
+  }
   next();
 });
 

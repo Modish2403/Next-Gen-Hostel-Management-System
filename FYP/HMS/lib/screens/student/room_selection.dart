@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 import '../../models/room_model.dart';
+import '../../models/room_request_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/database_helper.dart';
+import 'payment_screen.dart';
 
 class RoomSelection extends StatefulWidget {
   const RoomSelection({super.key});
@@ -28,6 +31,13 @@ class _RoomSelectionState extends State<RoomSelection> {
       return;
     }
 
+    // Check if room is full first
+    if (room.occupantIds.length >= room.capacity) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Room is full!')));
+      return;
+    }
+
     // Check if user already has a room
     final existingRoom = await _dbHelper.getStudentRoom(user.uid);
     if (existingRoom != null) {
@@ -39,54 +49,85 @@ class _RoomSelectionState extends State<RoomSelection> {
         return;
       }
 
-      // Ask for confirmation to switch
+      // --- Room Change Request Flow ---
+      // 1. Check if they have a pending request already
+      final pendingRequest = await _dbHelper.getStudentPendingRequest(user.uid);
+      if (pendingRequest != null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('You already have a pending room change request.')));
+        return;
+      }
+
+      // 2. Check if they have paid their existing fees
+      final payments = await _dbHelper.getStudentPayments(user.uid);
+      double totalPaid = 0;
+      for (var p in payments) {
+        totalPaid += (p['amount'] as num).toDouble();
+      }
+
+      if (totalPaid < existingRoom.totalRent) {
+        if (mounted) {
+          showDialog(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Action Required'),
+              content: Text(
+                  'You currently have unpaid fees (Paid: \u20B9${totalPaid.toStringAsFixed(0)} / Required: \u20B9${existingRoom.totalRent.toStringAsFixed(0)}).\n\nYou must pay your current room fees before requesting a room switch.'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
+          );
+        }
+        return;
+      }
+
+      // 3. Ask for confirmation to proceed to payment for the switch
       if (mounted) {
         final confirm = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Change Room?'),
+            title: const Text('Request Room Change?'),
             content: Text(
-                'You are currently in Room ${existingRoom.roomNumber}. Do you want to switch to Room ${room.roomNumber}?'),
+                'You are currently in Room ${existingRoom.roomNumber}. To request a switch to Room ${room.roomNumber}, you must pay the first month\'s fee (\u20B9${room.totalRent.toStringAsFixed(0)}). Your request will then be sent to the Admin for approval.'),
             actions: [
               TextButton(
                   onPressed: () => Navigator.pop(context, false),
                   child: const Text('Cancel')),
               ElevatedButton(
                   onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Switch')),
+                  child: const Text('Proceed to Pay')),
             ],
           ),
         );
 
         if (confirm != true) return;
-
-        // Remove from old room
-        final oldOccupants = List<String>.from(existingRoom.occupantIds)
-          ..remove(user.uid);
-        await _dbHelper.updateRoomOccupants(existingRoom.id, oldOccupants);
+        
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PaymentScreen(
+              room: room, 
+              isRoomChange: true, 
+              currentRoomId: existingRoom.id,
+            ),
+          ),
+        );
       }
+      return;
+      // End of Room Change Request Flow
     }
 
     if (!mounted) return;
 
-    // Check if room is full
-    if (room.occupantIds.length >= room.capacity) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Room is full!')));
-      return;
-    }
-
+    // --- First time booking (no existing room) ---
     try {
-      // Update occupants
+      // Update occupants directly for first-time booking
       final newOccupants = List<String>.from(room.occupantIds)..add(user.uid);
-
-      debugPrint(
-          "Booking room ${room.roomNumber} for user ${user.uid}. New occupants: $newOccupants");
-
-      final rowsAffected =
-          await _dbHelper.updateRoomOccupants(room.id, newOccupants);
-
-      debugPrint("Rows updated: $rowsAffected");
+      final rowsAffected = await _dbHelper.updateRoomOccupants(room.id, newOccupants);
 
       if (!mounted) return;
 
@@ -285,8 +326,9 @@ class _RoomSelectionState extends State<RoomSelection> {
             _buildFeeRow('Base Rent', room.baseRent),
             _buildFeeRow('Maintenance', room.maintenanceFee),
             _buildFeeRow('Electricity', room.electricityFee),
+            _buildFeeRow('Food Fee', room.foodFee),
             const Divider(),
-            _buildFeeRow('Total Monthly Rent', room.rent, isTotal: true),
+            _buildFeeRow('Total Monthly Rent', room.totalRent, isTotal: true),
           ],
         ),
         actions: [
